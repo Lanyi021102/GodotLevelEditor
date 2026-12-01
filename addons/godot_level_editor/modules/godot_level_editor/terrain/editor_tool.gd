@@ -100,6 +100,7 @@ func open(view_camera: Camera3D = null) -> void:
 		return
 	if active:
 		return
+	if plugin.cut_tool != null: plugin.cut_tool.cancel()
 	plugin.radial_tool.cancel()
 	plugin.measurement.cancel()
 	plugin.push_pull.set_enabled(false)

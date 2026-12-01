@@ -103,6 +103,7 @@ func open_wheel(view_camera: Camera3D = null, point := Vector2(-1, -1)) -> void:
 	if "terrain_tool" in plugin and plugin.terrain_tool != null: plugin.terrain_tool.cancel()
 	cancel()
 	camera = view_camera; scene_root = root; target_parent = root
+	if plugin.cut_tool != null: plugin.cut_tool.cancel()
 	if plugin.push_pull.enabled:
 		plugin.push_pull.set_enabled(false)
 		for push_button in plugin.push_buttons: push_button.set_pressed_no_signal(false)

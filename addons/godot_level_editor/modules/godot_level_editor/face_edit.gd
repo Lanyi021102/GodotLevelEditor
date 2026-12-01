@@ -22,7 +22,23 @@ static func edge_key(a: Vector3, b: Vector3) -> String:
 	var kb := str(point_key(b))
 	return ka + ":" + kb if ka < kb else kb + ":" + ka
 
-static func planar_face(faces: PackedVector3Array, triangle: int) -> Dictionary:
+static func path_points(faces: PackedVector3Array, path: PackedInt32Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for index in path:
+		if index < 0 or index >= faces.size(): return PackedVector3Array()
+		points.append(faces[index])
+	return points
+
+static func cut_edges(faces: PackedVector3Array, paths: Array) -> Dictionary:
+	var cuts := {}
+	for path in paths:
+		if not path is PackedInt32Array: continue
+		var points := path_points(faces, path)
+		for i in range(1, points.size()):
+			cuts[edge_key(points[i - 1], points[i])] = true
+	return cuts
+
+static func planar_face(faces: PackedVector3Array, triangle: int, cuts: Dictionary = {}) -> Dictionary:
 	var i := triangle * 3
 	if i < 0 or i + 2 >= faces.size(): return {}
 	var normal := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).normalized()
@@ -46,6 +62,7 @@ static func planar_face(faces: PackedVector3Array, triangle: int) -> Dictionary:
 		var t: int = queue.pop_back()
 		for k in 3:
 			var key := edge_key(faces[t * 3 + k], faces[t * 3 + (k + 1) % 3])
+			if cuts.has(key): continue
 			for neighbor in edges.get(key, []):
 				if not region.has(neighbor): region[neighbor] = true; queue.append(neighbor)
 	var points := {}
@@ -56,6 +73,19 @@ static func planar_face(faces: PackedVector3Array, triangle: int) -> Dictionary:
 			points[point_key(p)] = true
 			selected.append(p)
 	return {"normal": normal, "triangles": region.keys(), "points": points, "faces": selected, "center": _center(selected)}
+
+static func boundary_edges(faces: PackedVector3Array) -> Array[PackedVector3Array]:
+	var edges := {}
+	for at in range(0, faces.size(), 3):
+		for k in 3:
+			var a := faces[at + k]
+			var b := faces[at + (k + 1) % 3]
+			var key := edge_key(a, b)
+			if edges.has(key): edges.erase(key)
+			else: edges[key] = PackedVector3Array([a, b])
+	var result: Array[PackedVector3Array] = []
+	result.assign(edges.values())
+	return result
 
 static func _center(points: PackedVector3Array) -> Vector3:
 	var total := Vector3.ZERO
@@ -124,4 +154,6 @@ static func transformed_state(block: Node3D, faces: PackedVector3Array, face: Di
 	for i in changed.size(): changed[i] = (changed[i] - bounds.get_center()) / dimensions
 	var moved: Transform3D = before.transform
 	moved.origin += moved.basis * bounds.get_center()
-	return {"size": dimensions, "transform": moved, "mesh_edit": {"version": 1, "signature": block.geometry_signature(), "vertices": changed}}
+	var mesh := {"version": 1, "signature": block.geometry_signature(), "vertices": changed}
+	if before.mesh_edit.has("cuts"): mesh.cuts = before.mesh_edit.cuts.duplicate(true)
+	return {"size": dimensions, "transform": moved, "mesh_edit": mesh}

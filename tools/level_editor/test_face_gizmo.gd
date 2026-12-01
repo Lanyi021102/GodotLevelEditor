@@ -2,6 +2,8 @@
 extends RefCounted
 const FACTORY := preload("res://addons/godot_level_editor/modules/godot_level_editor/scene_factory.gd")
 const EDIT := preload("res://addons/godot_level_editor/modules/godot_level_editor/face_edit.gd")
+const CUT := preload("res://addons/godot_level_editor/modules/godot_level_editor/face_cut.gd")
+const ELEMENTS := preload("res://addons/godot_level_editor/modules/godot_level_editor/mesh_elements.gd")
 var checks := 0
 var failures := 0
 
@@ -140,11 +142,11 @@ func run(editor: EditorPlugin) -> void:
 	check(tool.picked.get("block") == other and EditorInterface.get_selection().get_selected_nodes() == [other], "one face click can switch directly to another block")
 	tool.set_enabled(false)
 	var packed := PackedScene.new(); packed.pack(root)
-	var disk_path := "/tmp/branch_face_gizmo_saved_%d.tscn" % OS.get_process_id()
+	var disk_path := "user://face_gizmo_saved_%d.tscn" % OS.get_process_id()
 	ResourceSaver.save(packed, disk_path)
 	var saved: Node3D = ResourceLoader.load(disk_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
 	check(saved.get_node("Box").mesh_edit == block.mesh_edit and saved.get_node("Box").transform == block.transform, "save and reload preserve translated and rotated face geometry")
-	saved.free(); DirAccess.remove_absolute(disk_path)
+	saved.free(); DirAccess.remove_absolute(ProjectSettings.globalize_path(disk_path))
 	await component_checks(editor, block, camera, history, before)
 	# Exercise actual native viewport input and render the real face manipulator.
 	block.apply_face_state(before)
@@ -259,6 +261,8 @@ func run(editor: EditorPlugin) -> void:
 			await frames(tree, 10); RenderingServer.force_draw()
 			EditorInterface.get_base_control().get_viewport().get_texture().get_image().save_png("res://docs/level_editor/selection_tools_2026-11-16/selected_%s.png" % mode)
 	tool.set_mode("face")
+	await normal_axis_checks(editor, block, view, window, before)
+	await cut_checks(editor, block, view, window, before)
 	tool.set_enabled(false); camera.free()
 	editor._set_edit_step(0.25)
 	editor.step_input.text = "0"; editor.step_input.text_submitted.emit("0")
@@ -269,6 +273,232 @@ func run(editor: EditorPlugin) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("FACE GIZMO: ", checks, " checks, ", failures, " failures")
 	tree.quit(0 if failures == 0 else 1)
+
+func closed_mesh(faces: PackedVector3Array) -> bool:
+	var counts := {}
+	for at in range(0, faces.size(), 3):
+		for k in 3:
+			var key := EDIT.edge_key(faces[at + k], faces[at + (k + 1) % 3])
+			counts[key] = counts.get(key, 0) + 1
+	return not counts.values().any(func(count: int): return count != 2)
+
+func top_triangle(block: Node3D, x: float, z: float) -> int:
+	var origin := block.to_global(Vector3(x, 5.0, z))
+	var hit := EDIT.ray_pick(block, origin, -block.global_basis.y.normalized())
+	return hit.get("triangle", -1)
+
+func cut_checks(editor: EditorPlugin, block: Node3D, view: SubViewport, window: Window, original: Dictionary) -> void:
+	var tree := editor.get_tree()
+	var cutter: RefCounted = editor.cut_tool
+	var tool: RefCounted = editor.push_pull
+	var camera := view.get_camera_3d()
+	var manager := editor.get_undo_redo()
+	var root := EditorInterface.get_edited_scene_root()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(root))
+	check(cutter.button.text == "切面" and not cutter.button.button_pressed, "face cut has its own toolbar toggle, off by default")
+	block.apply_face_state(original)
+	tool.set_mode("face")
+	tool._select_hit({"block": block, "triangle": top_triangle(block, 0, 0), "kind": "face"}, camera)
+	await frames(tree)
+	cutter.button.button_pressed = true
+	check(not tool.enabled and not cutter.target.is_empty(), "arming the cutter retains the picked face and exits the transform tool")
+	var a := Vector3(0.6, 1, 2)
+	var b := Vector3(0.6, 1, -2)
+	var screen: Transform2D = view.get_parent().get_global_transform()
+	var mouse_start := screen * camera.unproject_position(block.to_global(a))
+	var mouse_end := screen * camera.unproject_position(block.to_global(b))
+	var motion := InputEventMouseMotion.new()
+	motion.position = mouse_start
+	motion.global_position = mouse_start
+	window.push_input(motion, true)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = mouse_start
+	press.global_position = mouse_start
+	window.push_input(press, true)
+	motion.position = mouse_end
+	motion.global_position = mouse_end
+	motion.relative = mouse_end - mouse_start
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	window.push_input(motion, true)
+	await frames(tree)
+	check(cutter.start != null and cutter.hover != null and CUT.can_cut(cutter.target.face, cutter.target.boundary, cutter.start, cutter.hover), "native viewport drag snaps both ends to the boundary and previews the cut")
+	if OS.get_cmdline_user_args().has("--capture-face-cut"):
+		RenderingServer.force_draw()
+		window.get_texture().get_image().save_png("user://face-cut-preview.png")
+	press.pressed = false
+	press.position = mouse_end
+	press.global_position = mouse_end
+	window.push_input(press, true)
+	await frames(tree)
+	check(not cutter.button.button_pressed and tool.mode == "edge" and tool.picked.get("block") == block, "mouse release commits the cut, turns the tool off and selects the new edge")
+	if block.cut_paths().size() != 1:
+		print("FACE CUT DEBUG start=", cutter.start, " hover=", cutter.hover, " paths=", block.cut_paths(), " input=", [mouse_start, mouse_end])
+		check(false, "the drag creates exactly one logical cut")
+		return
+	var once := EDIT.capture(block)
+	var faces: PackedVector3Array = block.geometry().get_faces()
+	var path: PackedInt32Array = block.cut_paths()[0]
+	var points := EDIT.path_points(faces, path)
+	check(points.size() >= 3 and points[0].distance_to(a) < 0.0002 and points[-1].distance_to(b) < 0.0002, "the cut spans tessellation edges as one control line at the clicked positions")
+	check(closed_mesh(faces), "both end vertices are welded through neighboring faces and collision remains closed")
+	var boundaries := EDIT.cut_edges(faces, block.cut_paths())
+	var left := EDIT.planar_face(faces, top_triangle(block, -1, 0), boundaries)
+	var right := EDIT.planar_face(faces, top_triangle(block, 1, 0), boundaries)
+	check(not left.is_empty() and not right.is_empty() and left.triangles != right.triangles, "the coplanar faces can be selected independently")
+	var captured: Dictionary = tool.pick_element(camera, camera.unproject_position(block.to_global(a.lerp(b, 0.6))))
+	check(captured.get("element", -1) == tool.selection_id() and tool.face.vertices.size() == points.size(), "the whole control line is pickable including across triangle boundaries")
+	var pivot: Transform3D = tool.element_frame(block, tool.selection_id())
+	pivot.origin += Vector3(0, 0.25, 0)
+	check(tool.preview_transform(pivot) and is_equal_approx(tool.displacement, 0.25), "dragging the selected control line moves its welded vertices")
+	tool.finish(false)
+	var moved := EDIT.capture(block)
+	check(moved != once and block.cut_paths().size() == 1 and closed_mesh(block.geometry().get_faces()), "moving the cut keeps its logical edge and a closed collision mesh")
+	history.undo()
+	check(EDIT.capture(block) == once, "undo restores the cut before edge movement")
+	history.undo()
+	check(EDIT.capture(block) == original, "undoing the cut restores the exact original block")
+	history.redo()
+	check(EDIT.capture(block) == once, "redo restores the cut and its metadata")
+	var second := CUT.split(block, top_triangle(block, -0.5, 0), Vector3(-0.5, 1, 2), Vector3(-0.5, 1, -2))
+	check(not second.is_empty(), "a second parallel cut can split one of the new faces")
+	if second.is_empty(): return
+	block.apply_face_state(second)
+	var between := CUT.split(block, top_triangle(block, 0.05, 0.35), Vector3(-0.5, 1, 0.35), Vector3(0.6, 1, 0.35))
+	check(not between.is_empty(), "a cut can end on two already cut edges")
+	if not between.is_empty():
+		block.apply_face_state(between)
+		var current_faces: PackedVector3Array = block.geometry().get_faces()
+		var data := ELEMENTS.build(current_faces, block.cut_paths())
+		check(data.control_edges.size() == 5 and closed_mesh(current_faces), "junctions split the old control lines and leave all segments selectable on a closed mesh")
+	var packed := PackedScene.new()
+	packed.pack(root)
+	var path_for_save := "user://face-cut-roundtrip-%d.tscn" % OS.get_process_id()
+	var save_ok := ResourceSaver.save(packed, path_for_save) == OK
+	var reloaded: Node3D = ResourceLoader.load(path_for_save, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE).instantiate() if save_ok else null
+	check(reloaded != null and reloaded.get_node("Box").mesh_edit == block.mesh_edit and reloaded.get_node("Box").validate().is_empty(), "saving and reopening preserves all cut lines as valid mesh data")
+	if reloaded != null: reloaded.free()
+	if save_ok: DirAccess.remove_absolute(ProjectSettings.globalize_path(path_for_save))
+	block.apply_face_state(once)
+	tool.set_mode("face")
+	tool._select_hit({"block": block, "triangle": top_triangle(block, 1, 0), "kind": "face"}, camera)
+	cutter.button.button_pressed = true
+	var cancellation_before := EDIT.capture(block)
+	var esc := InputEventKey.new()
+	esc.pressed = true
+	esc.keycode = KEY_ESCAPE
+	editor._forward_3d_gui_input(camera, esc)
+	check(not cutter.button.button_pressed and EDIT.capture(block) == cancellation_before, "Escape leaves the mesh untouched and exits cut mode")
+	block.apply_face_state(original)
+
+func normal_axis_checks(editor: EditorPlugin, block: Node3D, view: SubViewport, window: Window, before: Dictionary) -> void:
+	var tree := editor.get_tree()
+	var tool: RefCounted = editor.push_pull
+	var button: Button = editor.normal_axes_button
+	var camera := view.get_camera_3d()
+	check(button.text == "法线轴" and button.get_index() + 1 == editor.selection_buttons.face[0].get_index(), "normal axis toggle sits immediately left of face selection")
+	block.apply_face_state(before)
+	var faces: PackedVector3Array = block.geometry().get_faces()
+	var top := {}
+	for triangle in faces.size() / 3:
+		var candidate := EDIT.planar_face(faces, triangle)
+		if candidate.normal.is_equal_approx(Vector3.UP):
+			top = candidate
+			break
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(20))
+	var angled := EDIT.transformed_state(block, faces, top, before, Transform3D(tilt, top.center - tilt * top.center))
+	block.apply_face_state(angled)
+	block.basis = Basis.from_euler(Vector3(0.13, 0.45, 0.24)).scaled_local(Vector3(1.2, 0.7, 1.4))
+	var tilted := EDIT.capture(block)
+	var native: Button = tool._find_native_local_button()
+	check(native != null, "the actual Godot local-space control is available")
+	if native == null: return
+	native.button_pressed = false
+	button.button_pressed = true
+	check(not native.button_pressed, "arming face normal mode leaves object axes alone")
+	var hit := {}
+	for triangle in faces.size() / 3:
+		var face := EDIT.planar_face(block.geometry().get_faces(), triangle)
+		if face.normal.dot(Vector3.UP) > 0.8 and absf(face.normal.z) > 0.2:
+			hit = {"block": block, "triangle": triangle, "kind": "face"}
+			break
+	if hit.is_empty():
+		check(false, "a slanted face exists in the fixture")
+		return
+	tool._select_hit(hit, camera)
+	await frames(tree)
+	var id: int = tool.selection_id()
+	var frame: Transform3D = tool.element_frame(block, id)
+	var face_basis := block.global_basis * frame.basis
+	var expected_normal: Vector3 = (block.global_basis.inverse().transposed() * tool.face.normal).normalized()
+	check(native.button_pressed and tool.normal_axes_active and face_basis.z.is_equal_approx(expected_normal) and face_basis.is_equal_approx(face_basis.orthonormalized()), "blue Z is the world-space normal of a rotated, nonuniformly scaled slanted face")
+	var pivot := block.to_global(frame.origin)
+	var world_arrow := pivot + face_basis.z * gizmo_scale(camera, pivot) * 1.575
+	var view_origin: Transform2D = view.get_parent().get_global_transform()
+	var arrow_pos := view_origin * camera.unproject_position(world_arrow)
+	var end_pos := view_origin * camera.unproject_position(world_arrow + face_basis.z * 0.4)
+	var motion := InputEventMouseMotion.new()
+	motion.position = arrow_pos
+	motion.global_position = arrow_pos
+	window.push_input(motion, true)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = arrow_pos
+	press.global_position = arrow_pos
+	window.push_input(press, true)
+	motion.relative = end_pos - arrow_pos
+	motion.position = end_pos
+	motion.global_position = end_pos
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	window.push_input(motion, true)
+	await frames(tree)
+	var moved_center: Vector3 = block.to_global(tool.face.center)
+	var moved_along_normal := (moved_center - pivot).distance_to(face_basis.z * 0.4) < 0.0002
+	press.pressed = false
+	press.position = end_pos
+	press.global_position = end_pos
+	window.push_input(press, true)
+	await frames(tree)
+	check(moved_along_normal and not tool.dragging and EDIT.capture(block) != tilted, "real Godot blue-arrow drag moves the face exactly 0.4 m along its normal")
+	if not moved_along_normal:
+		print("NORMAL DRAG position=", arrow_pos, " move=", end_pos, " expected=", face_basis.z * 0.4, " actual=", moved_center - pivot, " camera=", camera.global_position)
+	var manager := editor.get_undo_redo()
+	var root := EditorInterface.get_edited_scene_root()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(root))
+	if EDIT.capture(block) != tilted: history.undo()
+	tool.refresh()
+	check(EDIT.capture(block) == tilted and native.button_pressed, "undo restores the original face and keeps normal mode active")
+	frame = tool.element_frame(block, id)
+	face_basis = block.global_basis * frame.basis
+	pivot = block.to_global(frame.origin)
+	var vertex: Vector3 = tool.face.faces[0]
+	var world_vertex := block.to_global(vertex)
+	var scale_target := Transform3D(frame.basis.scaled_local(Vector3(1.2, 0.9, 1.0)), frame.origin)
+	var expected_scaled := pivot + face_basis * ((face_basis.inverse() * (world_vertex - pivot)) * Vector3(1.2, 0.9, 1.0))
+	check(tool.preview_transform(scale_target) and block.to_global(tool.face.faces[0]).distance_to(expected_scaled) < 0.0002, "tangent scaling preserves the world-space face plane and scales along its axes")
+	tool.finish(true)
+	var angle := deg_to_rad(13)
+	var rotate_target := Transform3D(Basis(frame.basis.z.normalized(), angle) * frame.basis, frame.origin)
+	var expected_rotated := pivot + (world_vertex - pivot).rotated(face_basis.z, angle)
+	check(tool.preview_transform(rotate_target) and block.to_global(tool.face.faces[0]).distance_to(expected_rotated) < 0.0002, "rotation follows the visible world-space axis despite nonuniform scale")
+	tool.finish(true)
+	if OS.get_cmdline_user_args().has("--capture-normal-axis"):
+		await frames(tree, 10)
+		RenderingServer.force_draw()
+		window.get_texture().get_image().save_png("user://normal-axis.png")
+	button.button_pressed = false
+	check(not native.button_pressed and not tool.normal_axes_active and tool.selection_id() == id, "turning the option off restores the previous native space without clearing the face")
+	button.button_pressed = true
+	tool.clear()
+	check(not native.button_pressed and button.button_pressed, "clearing the face restores object axes while keeping the option armed")
+	native.button_pressed = true
+	tool._select_hit(hit, camera)
+	tool.set_mode("edge")
+	check(native.button_pressed and not tool.normal_axes_active, "edge selection restores the user's existing local-space preference")
+	button.button_pressed = false
+	native.button_pressed = false
 
 func measure_checks(editor: EditorPlugin, block: Node3D, camera: Camera3D, history: UndoRedo) -> void:
 	var tree := editor.get_tree()

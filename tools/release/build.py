@@ -49,7 +49,7 @@ def build(version: str, godot: str, output: Path) -> Path:
     archive_path = output / f"GodotLevelEditor-{version}.zip"
     with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for file in files:
-            relative = str(file.relative_to(addon))
+            relative = file.relative_to(addon).as_posix()
             # Personal assets may be present beside the built-in template.
             if relative.startswith("templates/") and relative.removeprefix("templates/") not in BUILTIN_TEMPLATES:
                 continue
@@ -59,7 +59,7 @@ def build(version: str, godot: str, output: Path) -> Path:
             data = file.read_bytes()
             if relative == "plugin.cfg": data = re.sub(rb'version="[^\"]+"', ('version="' + version + '"').encode(), data)
             archive.writestr("addons/godot_level_editor/" + relative, data)
-            manifest["source_paths"].append(str(file.relative_to(SOURCE)))
+            manifest["source_paths"].append(file.relative_to(SOURCE).as_posix())
             manifest["files"][relative] = hashlib.sha256(data).hexdigest()
         archive.writestr("addons/godot_level_editor/manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()

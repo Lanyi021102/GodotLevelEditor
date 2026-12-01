@@ -25,6 +25,7 @@ func _toggle(enabled: bool) -> void:
 	points.clear()
 	hover = null
 	if enabled:
+		if plugin.cut_tool != null: plugin.cut_tool.cancel()
 		plugin.radial_tool.cancel()
 		if plugin.terrain_tool != null: plugin.terrain_tool.cancel()
 		if plugin.push_pull.enabled:

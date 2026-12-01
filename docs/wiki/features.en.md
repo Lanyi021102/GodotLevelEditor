@@ -13,7 +13,7 @@ Start or resume a map in Workspace. Use **添加任务** on an event row and **�
 | Browse or create native maps | **关卡 → 我的关卡**; create an inherited scene, then use native Save As | [Levels](guides/levels.md) |
 | Drivable vehicles and reusable presets | **呼出轮盘 → 载具** (Quick Add → Vehicles), then edit with the Inspector | [Vehicle presets](guides/vehicles.md) |
 | Player abilities, camera, controls and animations | **玩家**; create or copy a preset and apply it to a level | [Player 3C presets](guides/player.md) |
-| Whitebox shapes and placement | 3D toolbar **呼出轮盘**, face/edge/point tools | [Quick start](getting-started.md) |
+| Whitebox shapes and placement | 3D toolbar **呼出轮盘**, face/edge/point tools, normal axes and face cuts | [Level guide](guides/levels.en.md) |
 | Camera cuts and NPC staging | **关卡 → 关卡编辑 → 演出时间轴** | [Performance timeline](guides/levels.md#performance) |
 | Persistent level logic | **关卡 → 关卡编辑** for the current scene | [Levels](guides/levels.md) |
 | Reusable mechanisms | **机关 → 我的机关** | [Mechanisms](tutorials/button-door.md) |

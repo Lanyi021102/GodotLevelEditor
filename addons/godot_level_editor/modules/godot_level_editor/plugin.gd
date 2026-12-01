@@ -13,6 +13,7 @@ var gizmos: EditorNode3DGizmoPlugin
 var push_pull: RefCounted
 var push_buttons: Array[Button] = []
 var selection_buttons: Dictionary = {}
+var normal_axes_button: Button
 var last_message := ""
 var _legacy_dock_checked := false
 var edit_step := 0.1
@@ -23,6 +24,7 @@ const STEP_PRESETS := [0.1, 0.5, 1.0]
 var spatial_tools: HBoxContainer
 var radial_tool: RefCounted
 var measurement: RefCounted
+var cut_tool: RefCounted
 var terrain_tool: RefCounted
 var performance_point_pick := Callable()
 var asset_drop_tool: RefCounted
@@ -73,9 +75,18 @@ func _enter_tree() -> void:
 			if measurement != null: measurement.cancel()
 			if radial_tool != null: radial_tool.cancel()
 			if terrain_tool != null: terrain_tool.cancel()
+			if cut_tool != null: cut_tool.cancel()
 			if push_pull.enabled: push_pull.set_enabled(false))
+	normal_axes_button = Button.new()
+	normal_axes_button.text = "法线轴"
+	normal_axes_button.toggle_mode = true
+	normal_axes_button.tooltip_text = "选中面后，蓝色 Z 轴沿面法线，红色 X 轴和绿色 Y 轴在面内。"
+	normal_axes_button.toggled.connect(push_pull.set_normal_axes)
+	spatial_tools.add_child(normal_axes_button)
 	for mode in ["face", "edge", "point"]: _push_button(spatial_tools, mode)
 	_build_step_controls()
+	cut_tool = preload("face_cut_tool.gd").new()
+	cut_tool.setup(self, spatial_tools)
 	measurement = preload("res://addons/godot_level_editor/modules/godot_level_editor/measure_tool.gd").new()
 	measurement.setup(self, spatial_tools)
 	terrain_tool = preload("terrain/editor_tool.gd").new()
@@ -105,6 +116,7 @@ func _push_button(parent: Node, mode := "face") -> void:
 		if value:
 			if measurement != null: measurement.cancel()
 			if terrain_tool != null: terrain_tool.cancel()
+			if cut_tool != null: cut_tool.cancel()
 			push_pull.set_mode(mode)
 		elif push_pull.mode == mode: push_pull.set_enabled(false))
 	parent.add_child(button)
@@ -113,6 +125,7 @@ func _push_button(parent: Node, mode := "face") -> void:
 	if mode == "face": push_buttons.append(button)
 
 func _sync_selection_buttons() -> void:
+	normal_axes_button.set_pressed_no_signal(push_pull.normal_axes)
 	for mode in selection_buttons:
 		for button in selection_buttons[mode]: button.set_pressed_no_signal(push_pull.enabled and push_pull.mode == mode)
 
@@ -168,6 +181,7 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	if radial_tool != null and radial_tool.input(camera, event): return EditorPlugin.AFTER_GUI_INPUT_STOP
 	if terrain_tool != null and terrain_tool.input(camera, event): return EditorPlugin.AFTER_GUI_INPUT_STOP
 	if measurement != null and measurement.input(camera, event): return EditorPlugin.AFTER_GUI_INPUT_STOP
+	if cut_tool != null and cut_tool.input(camera, event): return EditorPlugin.AFTER_GUI_INPUT_STOP
 	if push_pull.input(camera, event): return EditorPlugin.AFTER_GUI_INPUT_STOP
 	if push_pull.uses_native_gizmo(): return EditorPlugin.AFTER_GUI_INPUT_CUSTOM
 	return EditorPlugin.AFTER_GUI_INPUT_PASS
@@ -191,6 +205,7 @@ func _forward_3d_force_draw_over_viewport(control: Control) -> void:
 	if push_pull != null: push_pull.draw(control)
 	if radial_tool != null: radial_tool.draw(control)
 	if measurement != null: measurement.draw(control)
+	if cut_tool != null: cut_tool.draw(control)
 	if terrain_tool != null: terrain_tool.draw(control)
 
 func _process(delta: float) -> void:
@@ -204,6 +219,7 @@ func _process(delta: float) -> void:
 		entity_gizmos = preload("res://addons/godot_level_editor/modules/godot_level_editor/entity_gizmo.gd").new(); add_node_3d_gizmo_plugin(entity_gizmos)
 	if radial_tool != null: radial_tool.process()
 	if measurement != null: measurement.process()
+	if cut_tool != null: cut_tool.process()
 	if terrain_tool != null: terrain_tool.process(delta)
 	if asset_drop_tool == null and radial_tool != null:
 		asset_drop_tool = preload("res://addons/godot_level_editor/modules/godot_level_editor/asset_drop_tool.gd").new()
@@ -223,6 +239,7 @@ func _build() -> bool:
 	if measurement != null: measurement.cancel()
 	if radial_tool != null: radial_tool.cancel()
 	if terrain_tool != null: terrain_tool.cancel()
+	if cut_tool != null: cut_tool.cancel()
 	if push_pull != null and push_pull.enabled: push_pull.set_enabled(false)
 	return true
 
@@ -250,6 +267,7 @@ func _scene_changed(root: Node) -> void:
 	if measurement != null: measurement.cancel()
 	if radial_tool != null: radial_tool.cancel()
 	if terrain_tool != null: terrain_tool.cancel()
+	if cut_tool != null: cut_tool.cancel()
 	_remember_scene(root)
 	_configure_snap.call_deferred()
 	if push_pull != null:
@@ -262,7 +280,9 @@ func _scene_changed(root: Node) -> void:
 func _selection_changed() -> void:
 	var nodes := EditorInterface.get_selection().get_selected_nodes()
 	if measurement != null: measurement.update_selection(nodes)
-	if push_pull != null and not push_pull.selecting and not push_pull.dragging and not push_pull.picked.is_empty() and not nodes.has(push_pull.picked.get("block")): push_pull.clear()
+	if push_pull != null and not push_pull.selecting and not push_pull.dragging and not push_pull.picked.is_empty():
+		if not nodes.has(push_pull.picked.get("block")) or (push_pull.normal_axes_active and nodes.size() != 1):
+			push_pull.clear()
 	if nodes.size() == 1:
 		panel.focus_object(nodes[0])
 
@@ -322,6 +342,7 @@ func _undo_added_nodes(root: Node, nodes: Array, parents: Array[Node], new_group
 		if group.get_parent() == root and group.get_child_count() == 0: root.remove_child(group)
 
 func _exit_tree() -> void:
+	if cut_tool != null: cut_tool.cancel()
 	if vehicle_gizmos != null: remove_node_3d_gizmo_plugin(vehicle_gizmos)
 	if vehicle_inspector != null: remove_inspector_plugin(vehicle_inspector)
 	if entity_gizmos != null: remove_node_3d_gizmo_plugin(entity_gizmos)

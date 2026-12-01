@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+
+- **Normal Axes** aligns the manipulator with the selected face, so sloped faces can be pushed and pulled along their normals.
+- **Cut Face** splits a whitebox face and creates a movable edge. Edit each side separately and save the cut with the scene.
+
+See the [level guide](guides/levels.en.md) and [verification record](../level_editor/face_controls_2026-12-01/validation.md).
+
 ## 0.3.0 (2026-11-24)
 
 This release brings together the earlier authoring and playtesting preview with whitebox terrain, player 3C presets, vehicle presets and the performance timeline. It includes native viewport measurement, per-instance NPC conversations, task execution feedback, sky thumbnails and Excel workbook conflict handling. The installation ZIP contains the addon, built-in assets and the empty template; authored maps, personal models and workbooks remain in the development project. Install `GodotLevelEditor-0.3.0.zip` with Godot 4.7.1 and preserve your `content/` folder when updating.

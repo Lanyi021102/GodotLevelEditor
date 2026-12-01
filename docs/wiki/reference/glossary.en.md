@@ -24,6 +24,8 @@
 |---|---|
 | Play main scene / current scene | F5 / F6 |
 | Read width, height and depth | Select a whitebox block and look at the lower-left corner of the viewport |
+| Push or pull along a surface normal | Select a face, turn on **法线轴**, and drag the blue Z axis |
+| Cut a new movable edge | Turn on **切面** and drag between the boundaries of one face. Esc exits |
 | Measure distance and height difference | Click **测距**, then click two surfaces. Esc exits |
 | Complete a river | Enter or **完成河流** in the terrain editor. Esc cancels a draft |
 | Open or close wheel | 3D toolbar, backtick or mouse side-button tap |

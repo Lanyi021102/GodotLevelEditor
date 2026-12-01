@@ -8,7 +8,7 @@ Godot 4.7.1 editor plugin with a quick-add wheel, whitebox and face/edge/point t
 
 [Download](https://github.com/Lanyi021102/GodotLevelEditor/releases/latest) · [English Wiki](https://lanyi021102.github.io/GodotLevelEditor/en/) · [中文 Wiki](https://lanyi021102.github.io/GodotLevelEditor/)
 
-**0.3.0** adds whitebox terrain, player 3C presets, vehicle presets and a performance timeline, alongside native viewport measurements, per-instance NPC conversations and Excel conflict handling. [Changelog](docs/wiki/changelog.en.md)
+**0.4.0** adds face normal axes and face cuts. Push or pull a sloped whitebox face along its normal, or draw a new edge you can move with the native manipulator. [Changelog](docs/wiki/changelog.en.md)
 
 ![Whitebox editing in Godot's native viewport](docs/wiki/assets/readme/01_whitebox_editor.png)
 

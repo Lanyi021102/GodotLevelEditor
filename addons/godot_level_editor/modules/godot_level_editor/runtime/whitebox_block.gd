@@ -71,6 +71,11 @@ func geometry_signature() -> Array:
 	return [shape_kind, steps, step_height, thickness, curve_angle, skew]
 func has_mesh_edit() -> bool:
 	return mesh_edit.get("signature", []) == geometry_signature() and mesh_edit.get("vertices") is PackedVector3Array and mesh_edit.vertices.size() >= 12 and mesh_edit.vertices.size() % 3 == 0
+
+func cut_paths() -> Array:
+	var paths: Variant = mesh_edit.get("cuts", [])
+	return paths if paths is Array and has_mesh_edit() else []
+
 func apply_face_state(state: Dictionary) -> void:
 	size = state.size
 	mesh_edit = state.mesh_edit.duplicate(true)
@@ -124,6 +129,14 @@ func validate() -> PackedStringArray:
 		else:
 			for vertex in mesh_edit.vertices:
 				if not vertex.is_finite(): errors.append(object_id + "：推拉网格含无效顶点"); break
+			var paths: Variant = mesh_edit.get("cuts", [])
+			if not paths is Array:
+				errors.append(object_id + "：切线数据无效")
+			else:
+				for path in paths:
+					if not path is PackedInt32Array or path.size() < 2 or FACE_EDIT.path_points(mesh_edit.vertices, path).is_empty():
+						errors.append(object_id + "：切线顶点无效")
+						break
 	if not SHAPES.LABELS.has(shape_kind): errors.append(object_id + "：未知白盒形状")
 	if not size.is_finite() or size.x < 0.1 or size.y < 0.1 or size.z < 0.1: errors.append(object_id + "：尺寸不得小于 0.1")
 	if not scale.is_finite() or scale.x <= 0 or scale.y <= 0 or scale.z <= 0: errors.append(object_id + "：缩放必须为有限正数")

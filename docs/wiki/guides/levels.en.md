@@ -56,6 +56,12 @@ The whitebox river is a collidable bed with a blue guide in the editor. Use F6 t
 
 Use Godot's move, rotate and scale tools. **选中面 / 选中线 / 选中点** select a face, edge or point and place the manipulator at that element. Clear the selection to restore the object manipulator.
 
+Select a whitebox face, then turn on **法线轴** (Normal Axes) to the left of **选中面**. The blue Z axis runs perpendicular to the face for push and pull. The red X and green Y axes let you move or scale within the face. Turn off Normal Axes or clear the face selection to return to the previous coordinates.
+
+To split a face, turn on **切面** (Cut Face) between **步长** and **测距**. It starts off. You can select the target face first, then drag between two boundary edges of that face or click the endpoints one at a time. Keep the cut inside the face. When you confirm, the tool selects the new edge in edge mode. The two faces can be selected separately. Use Godot's undo, redo and save commands, or press Esc to exit an unfinished cut.
+
+![Preview of a cut dragged across a whitebox face](../../level_editor/face_controls_2026-12-01/face_cut_preview.webp)
+
 Enter the step directly or choose 0.1 / 0.5 / 1 m. Placement and editing share the step. The metric grid shows 1 m, 0.5 m and 0.1 m divisions and retains real scale after resizing.
 
 Select one whitebox block to read its width, height and depth at the lower left of the viewport. Dimensions follow the block’s local axes and include its own and ancestor scale. While dragging a face, edge or point, the readout also shows the world distance travelled by its centre.
