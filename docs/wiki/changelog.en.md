@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-03
+
+- Release the Authoring Assistant: connect local Codex or a model API, inspect graphs, propose node edits, create task drafts and place existing NPCs/mechanisms after confirmation.
+- Release the liquid glass interface for navigation, panels, cards, tables and graph backgrounds, preserving layout and native editing.
+- Keep maps, workbooks and task graphs in the host project. The installation ZIP contains only the addon, built-ins and empty template.
+
+Download [release 0.5.0](https://github.com/Lanyi021102/GodotLevelEditor/releases/tag/plugin-v0.5.0). See [release verification](../qa/release_0_5_0/validation.md) for actual results and known limitations.
+
 ## Authoring assistant · 2026-12-02
 
 Use the floating chat to inspect, locate and edit task and persistent level graph nodes. The assistant connects to local Codex or a model API and previews tasks, nodes and scene instances before applying them. See the [authoring assistant guide](guides/assistant.md).

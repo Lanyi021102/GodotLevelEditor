@@ -8,7 +8,7 @@ Godot 4.7.1 编辑器插件。包含关卡轮盘、白盒与点线面辅助、�
 
 [下载插件](https://github.com/Lanyi021102/GodotLevelEditor/releases/latest) · [中文 Wiki](https://lanyi021102.github.io/GodotLevelEditor/) · [English Wiki](https://lanyi021102.github.io/GodotLevelEditor/en/)
 
-**0.4.0** 新增白盒面的法线轴和切面工具，可以沿斜面法线推拉，或画出一条可拖动的新边。[版本记录](docs/wiki/changelog.md)
+**0.5.0** 新增制作助手与液态玻璃界面：检查和编排任务图，确认后放置已有 NPC 与机关；保留 0.4.0 的法线轴和切面工具。[版本记录](docs/wiki/changelog.md)
 
 ![在 Godot 原生视口制作白盒关卡](docs/wiki/assets/readme/01_whitebox_editor.png)
 

@@ -71,7 +71,7 @@ plugins:
           name: English
           build: true
           site_description: Whitebox level design in Godot for beginners with no coding experience.
-          copyright: GodotLevelEditor · Documentation updated 2026-11-24
+          copyright: GodotLevelEditor · Documentation updated 2026-12-03
           nav_translations:
             首页: Home
             开始使用: Getting started
@@ -150,4 +150,4 @@ validation:
 extra:
   generator: false
 
-copyright: GodotLevelEditor · 内容更新于 2026-11-24
+copyright: GodotLevelEditor · 内容更新于 2026-12-03

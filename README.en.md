@@ -8,7 +8,7 @@ Godot 4.7.1 editor plugin with a quick-add wheel, whitebox and face/edge/point t
 
 [Download](https://github.com/Lanyi021102/GodotLevelEditor/releases/latest) · [English Wiki](https://lanyi021102.github.io/GodotLevelEditor/en/) · [中文 Wiki](https://lanyi021102.github.io/GodotLevelEditor/)
 
-**0.4.0** adds face normal axes and face cuts. Push or pull a sloped whitebox face along its normal, or draw a new edge you can move with the native manipulator. [Changelog](docs/wiki/changelog.en.md)
+**0.5.0** adds the Authoring Assistant and a liquid glass interface: inspect and edit task graphs and place existing NPCs or mechanisms after confirmation. The normal axes and face cuts from 0.4.0 remain available. [Changelog](docs/wiki/changelog.en.md)
 
 ![Whitebox editing in Godot's native viewport](docs/wiki/assets/readme/01_whitebox_editor.png)
 
