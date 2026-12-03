@@ -301,14 +301,25 @@ func place() -> Node3D:
 	if existing != null or active_asset.category == "玩家出生点": cancel()
 	return placed
 
-func placement_instance(asset: Dictionary, world_transform: Transform3D) -> Node3D:
+func placement_instance(asset: Dictionary, world_transform: Transform3D, root: Node3D = null) -> Node3D:
+	var destination := root if is_instance_valid(root) else scene_root as Node3D
+	if not is_instance_valid(destination): return null
 	var packed := load(str(asset.path)) as PackedScene
 	if packed == null: return null
-	var placed := packed.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	if placed == null: return null
+	var instance := packed.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	if not instance is Node3D:
+		if instance != null: instance.free()
+		return null
+	var placed := instance as Node3D
 	_fresh_identity(placed)
 	configure_entity(placed, asset)
-	placed.transform = (scene_root as Node3D).global_transform.affine_inverse() * world_transform
+	var label := str(asset.get("instance_name", "")).strip_edges()
+	if not label.is_empty():
+		placed.name = label.validate_node_name()
+		if placed.get("display_name") is String: placed.set("display_name", label)
+	if asset.get("allow_conversation") is bool and placed.get("allow_conversation") is bool:
+		placed.set("allow_conversation", asset.allow_conversation)
+	placed.transform = destination.global_transform.affine_inverse() * world_transform
 	return placed
 
 func remember_asset(asset: Dictionary) -> void:

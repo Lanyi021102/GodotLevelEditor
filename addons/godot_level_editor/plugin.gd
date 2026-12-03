@@ -7,6 +7,7 @@ const MODULES := ["enemy_editor", "godot_level_editor_mechanisms", "godot_level_
 const SERVICES := {"GLELightZones": "stealth/light_zones.gd", "GLENoiseBus": "stealth/noise_bus.gd", "GLESaveSystem": "core/save_system.gd"}
 const KEYS := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_F, "camera_swap_shoulder": KEY_V}
 var _started := false
+var _assistant: Node
 
 func _enter_tree() -> void:
 	_start.call_deferred()
@@ -49,6 +50,13 @@ func _start() -> void:
 	for module in MODULES:
 		var path := "godot_level_editor/modules/" + str(module)
 		if not EditorInterface.is_plugin_enabled(path): EditorInterface.set_plugin_enabled(path, true)
+	if not is_instance_valid(_assistant):
+		# Load the bridge after the filesystem scan, as for other modules. It
+		# references scene assets whose import sidecars may be absent on update.
+		_assistant = load(ROOT + "/modules/godot_level_editor_assistant/assistant_controller.gd").new()
+		add_child(_assistant)
+		add_tool_menu_item("打开制作助手", _assistant.open)
+		add_tool_menu_item("制作助手设置", _assistant.open_settings)
 	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
 	ProjectSettings.set_setting("editor_plugins/enabled", PackedStringArray(Array(enabled).filter(func(path: String): return not path.begins_with(ROOT + "/modules/"))))
 	ProjectSettings.save()
@@ -96,3 +104,8 @@ func _disable_plugin() -> void:
 		var path := "godot_level_editor/modules/" + str(MODULES[index])
 		if EditorInterface.is_plugin_enabled(path): EditorInterface.set_plugin_enabled(path, false)
 	_started = false
+
+func _exit_tree() -> void:
+	if is_instance_valid(_assistant):
+		remove_tool_menu_item("打开制作助手")
+		remove_tool_menu_item("制作助手设置")

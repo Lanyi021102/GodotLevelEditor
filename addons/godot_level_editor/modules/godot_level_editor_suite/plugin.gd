@@ -30,7 +30,7 @@ var _starting_play := false
 var _was_playing := false
 var _page_hosts: Dictionary = {}
 var _prepared_pages: Dictionary = {}
-const TEST_ARGUMENTS := ["--capture-level-previews", "--warehouse-drag-test", "--scene-reference-test", "--ui-display-test", "--navigation-icon-test", "--navigation-performance-test", "--godot-level-editor-suite-test", "--godot-level-editor-suite-play-test", "--sky-editor-test", "--test-npc-samples-v1", "--independent-mechanism-editor-test"]
+const TEST_ARGUMENTS := ["--liquid-glass-test", "--capture-level-previews", "--warehouse-drag-test", "--scene-reference-test", "--ui-display-test", "--navigation-icon-test", "--navigation-performance-test", "--godot-level-editor-suite-test", "--godot-level-editor-suite-play-test", "--sky-editor-test", "--test-npc-samples-v1", "--independent-mechanism-editor-test"]
 func _enter_tree() -> void:
 	level_preview = preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/level_preview.gd").new()
 	add_child(level_preview)
@@ -108,6 +108,7 @@ func _build_workspace() -> void:
 	display_adapter = preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/display_adapter.gd").new()
 	window.add_child(display_adapter)
 	display_adapter.configure(window)
+	STYLE.GLASS.background(window)
 	reference_drag = preload("res://addons/godot_level_editor/modules/godot_level_editor/scene_reference_drag.gd").new()
 	EditorInterface.get_base_control().add_child(reference_drag)
 	reference_drag.configure(EditorInterface.get_base_control().get_viewport(), window)
@@ -160,7 +161,8 @@ func _build_workspace() -> void:
 		task_navigation.add_child(button); task_buttons[title] = button
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false
-	tabs.add_theme_stylebox_override("panel", STYLE.box(STYLE.BACKGROUND, 0, 20))
+	tabs.set_meta("glass_skip", true)
+	tabs.add_theme_stylebox_override("panel", STYLE.box(Color.TRANSPARENT, 0, 20))
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(tabs)
@@ -193,6 +195,7 @@ func _build_workspace() -> void:
 	if OS.get_cmdline_user_args().has("--warehouse-drag-test"): _drag_test.call_deferred()
 	if OS.get_cmdline_user_args().has("--scene-reference-test"): _reference_test.call_deferred()
 	if OS.get_cmdline_user_args().has("--ui-display-test"): _display_test.call_deferred()
+	if OS.get_cmdline_user_args().has("--liquid-glass-test"): _glass_test.call_deferred()
 	if OS.get_cmdline_user_args().has("--navigation-icon-test"): _icon_test.call_deferred()
 	if OS.get_cmdline_user_args().has("--navigation-performance-test"): _performance_test.call_deferred()
 	if OS.get_cmdline_user_args().has("--godot-level-editor-suite-test"): _test.call_deferred()
@@ -435,6 +438,9 @@ func _reference_test() -> void:
 
 func _display_test() -> void:
 	await load("res://tools/godot_level_editor_suite/display_test.gd").new().run(self)
+
+func _glass_test() -> void:
+	await load("res://tools/godot_level_editor_suite/liquid_glass_test.gd").new().run(self)
 
 func _icon_test() -> void:
 	await load("res://tools/godot_level_editor_suite/navigation_icon_test.gd").new().run(self)

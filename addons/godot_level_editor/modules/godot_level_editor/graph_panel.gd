@@ -380,6 +380,22 @@ func _add_choice() -> void:
 	if choices.get_selected_items().is_empty(): return
 	var kind: String = choices.get_item_metadata(choices.get_selected_items()[0])
 	if not GRAPH.labels().has(kind): return
+	var params := _default_node_params(kind)
+	if is_instance_valid(world):
+		var selected := EditorInterface.get_selection().get_selected_nodes()
+		if selected.size() == 1:
+			if params.has("room") and selected[0].get_script() == WORLD.ROOM: params.room = selected[0].room_id
+			if params.has("object"):
+				for reference in world.objects():
+					if world.object_by_id(reference) == selected[0]: params.object = reference
+	var after := graph.snapshot()
+	var id := GRAPH.fresh_id()
+	after.nodes.append({"id": id, "kind": kind, "label": GRAPH.labels()[kind], "params": params})
+	after.positions[id] = _add_position
+	selected_id = id
+	_commit("添加节点", graph.snapshot(), after)
+
+func _default_node_params(kind: String) -> Dictionary:
 	var params := {}
 	match kind:
 		"start": params = {}
@@ -410,20 +426,7 @@ func _add_choice() -> void:
 	if GRAPH.TASK_NODES.DEFINITIONS.has(kind): params = GRAPH.TASK_NODES.defaults(kind)
 	if kind == "task_fail": params.task = default_task_id()
 	if kind == "has_item": params = {"key": "key", "actor": "", "amount": 1}
-	params = _node_parameters(kind, params)
-	if is_instance_valid(world):
-		var selected := EditorInterface.get_selection().get_selected_nodes()
-		if selected.size() == 1:
-			if params.has("room") and selected[0].get_script() == WORLD.ROOM: params.room = selected[0].room_id
-			if params.has("object"):
-				for reference in world.objects():
-					if world.object_by_id(reference) == selected[0]: params.object = reference
-	var after := graph.snapshot()
-	var id := GRAPH.fresh_id()
-	after.nodes.append({"id": id, "kind": kind, "label": GRAPH.labels()[kind], "params": params})
-	after.positions[id] = _add_position
-	selected_id = id
-	_commit("添加节点", graph.snapshot(), after)
+	return _node_parameters(kind, params)
 
 func _node_parameters(_kind: String, params: Dictionary) -> Dictionary:
 	return params

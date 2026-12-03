@@ -10,6 +10,8 @@ Choose **新建关卡** to open a new inherited map in the native editor and use
 
 ## Display
 
+The top navigation and the lower buttons, panels, cards, lists and node graphs share a Liquid Glass inspired appearance, with a softened background, subtle refraction and edge highlights. The layout, control positions and existing actions stay the same. Text, icons and graph connections remain sharp, and native 3D previews keep their original rendering. Hover and selection transitions follow the UI animation preference. See the [actual interface and validation](../../godot_level_editor_suite/liquid_glass_2026-12-02/validation.md).
+
 Choose automatic scaling or a manual 100%–300% scale. Preferences are local to the current project. Reset restores automatic scaling and UI animation.
 
 The animation option controls navigation icons, buttons and transitions without changing their hit areas. The current UI uses the available local serif font and scalable graph text. Speaker/level labels share deterministic colors and choose a readable text color.

@@ -2,6 +2,7 @@
 extends Node
 signal scale_changed(factor: float)
 const MOTION := preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/ui_motion.gd")
+const GLASS := preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/liquid_glass.gd")
 ## Scale the editor's logical UI once; never multiply both font sizes and DPI.
 var window: Window
 var scale_factor := 1.0
@@ -86,6 +87,12 @@ func _node_added(node: Node) -> void:
 	# which Godot creates and shows synchronously in the same frame.
 	if node is Window: _track_popup(node)
 	if node is Button: _bind_dynamic_button.call_deferred(weakref(node))
+	if node is Control: _bind_glass.call_deferred(weakref(node))
+
+func _bind_glass(reference: WeakRef) -> void:
+	var control := reference.get_ref() as Control
+	if is_instance_valid(control) and control.is_inside_tree() and is_instance_valid(window) and window.is_ancestor_of(control):
+		GLASS.bind(control)
 
 func _bind_dynamic_button(reference: WeakRef) -> void:
 	var button := reference.get_ref() as Button

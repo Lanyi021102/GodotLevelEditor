@@ -8,6 +8,7 @@ Start or resume a map in Workspace. Use **添加任务** on an event row and **�
 
 | What you want to make | Entry | Guide |
 |---|---|---|
+| Inspect or author the current task | Robot icon at the lower right of the workspace | [Authoring assistant](guides/assistant.md) |
 | Map geometry and layout | Native Godot scene tree, FileSystem, Inspector and 3D viewport | [Levels](guides/levels.md) |
 | Peaks, ridges, riverbeds and plateaus | **呼出轮盘 → 地形** (Quick Add → Terrain) in the native 3D viewport | [Draw terrain](guides/levels.md#terrain) |
 | Browse or create native maps | **关卡 → 我的关卡**; create an inherited scene, then use native Save As | [Levels](guides/levels.md) |

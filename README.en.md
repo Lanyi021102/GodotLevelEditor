@@ -14,6 +14,8 @@ Godot 4.7.1 editor plugin with a quick-add wheel, whitebox and face/edge/point t
 
 ## Features
 
+Open the **制作助手** (Authoring Assistant) from the lower-right robot icon. It can inspect and edit the active task graph through local Codex or a model API, and place existing NPC or mechanism assets after confirmation. [Authoring assistant guide](docs/wiki/guides/assistant.en.md)
+
 ### Block out spaces and place objects
 
 Build in the native scene tree and 3D viewport. Use the wheel to place whitebox shapes, mechanisms and NPCs, then adjust faces, edges, points and step sizes. Maps remain ordinary Godot scenes.

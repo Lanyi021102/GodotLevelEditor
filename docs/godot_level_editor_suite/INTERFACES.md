@@ -1,3 +1,13 @@
+## 液态玻璃界面 · 2026-12-02
+
+顶部一级／二级导航、下方按钮、面板、目录卡片、表格及节点图使用 Godot 内实现的液态玻璃视觉：共享背景柔化、轻微边缘折射、上沿高光及柔和阴影。控件顺序、位置、最小尺寸与内容边距保持；宋体、字号、选中字重、原生图端口及颜色身份标签保持。
+
+`modules/godot_level_editor_suite/liquid_glass.gd` 为共享入口：`bind(Control)` 幂等安装玻璃背板，适用于 PanelContainer、Panel、Button、Tree、ItemList、GraphEdit、GraphNode、LineEdit、TextEdit 和嵌套 TabContainer。套件 `display_adapter` 自动绑定窗口内后加入的控件；浮动面板可直接调用此入口。自定义绘制卡片在 `draw_style_box` 前调用 `paint(control, stylebox)`。`background(Window)` 为窗口安装一次静态背景。设置 `glass_skip=true` 可保留特定表面的原始绘制。
+
+材质仅位于单独的 RenderingServer 背板，不设置控件自身 material、不增加 GraphNode 子节点，不过滤文字、图标、端口或三维预览。原生 StyleBox 继续维护边距、边框与状态动画；按钮私有动效样式保持同一资源，其他样式私有复制。控件退出树时释放背板 RID、断开信号并恢复样式，避免插件禁用／面板重挂载后遗留空白表面。背景为窗口内色彩层，不依赖操作系统透明窗口；原生 tooltip 和弹窗继续保持完整浅色角落。
+
+实际画面及检查见 [液态玻璃验证](liquid_glass_2026-12-02/validation.md)。此节覆盖历史实蓝导航、纯白不透明面板的视觉描述；原有数据和工作流合同继续生效。
+
 ## 0.3.0 安装与更新启动 · 2026-11-24
 
 主插件在资源扫描完成后动态加载关卡登记器，避免替换插件并重新生成导入侧文件时提前读取角色贴图。发行检查使用空工程安装和启用状态下替换插件两条路径，继续保留宿主主场景、输入、服务及作品。`templates/` 仅发布 `empty_level.tscn`，开发时放入的个人模型不进入安装包。验证见 [0.3.0 发布检查](../qa/release_0_3_0/validation.md)。

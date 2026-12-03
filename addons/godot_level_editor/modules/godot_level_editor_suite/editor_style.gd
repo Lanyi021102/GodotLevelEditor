@@ -13,6 +13,7 @@ const TINT := Color("eaf1ff")
 const DANGER := Color("b93843")
 const MOTION := preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/ui_motion.gd")
 const SONGTI := preload("res://addons/godot_level_editor/resources/ui/songti_font.gd")
+const GLASS := preload("res://addons/godot_level_editor/modules/godot_level_editor_suite/liquid_glass.gd")
 static func box(color: Color, radius := 6, margin := 8) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
@@ -23,6 +24,11 @@ static func bordered(color: Color, border := BORDER, radius := 6, margin := 8) -
 	var style := box(color, radius, margin)
 	style.border_color = border
 	style.set_border_width_all(1)
+	if radius > 0 and color.a > 0.0:
+		style.border_color = Color("ffffffb8") if border == BORDER else border
+		style.shadow_color = Color(0.16, 0.25, 0.43, 0.075)
+		style.shadow_size = 5
+		style.shadow_offset = Vector2(0, 2)
 	return style
 static func theme() -> Theme:
 	var result := Theme.new()
@@ -50,19 +56,20 @@ static func theme() -> Theme:
 			if state == "hover": fill = PANEL
 			if state in ["pressed", "hover_pressed"]: fill = TINT
 			if state == "disabled": fill = BACKGROUND
-			var surface := bordered(fill, BLUE if state in ["pressed", "hover_pressed"] else BORDER, 6, 8)
+			var surface := bordered(fill, BLUE if state in ["pressed", "hover_pressed"] else BORDER, 10, 8)
+			if state in ["pressed", "hover_pressed"]: surface.border_color = Color(BLUE, 0.38)
 			surface.content_margin_left = 12
 			surface.content_margin_right = 12
 			result.set_stylebox(state, type, surface)
 		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]: result.set_color(state, type, INK)
-		result.set_stylebox("focus", type, bordered(Color.TRANSPARENT, BLUE, 6, 0))
+		result.set_stylebox("focus", type, bordered(Color.TRANSPARENT, Color(BLUE, 0.65), 10, 0))
 	result.set_type_variation("PrimaryButton", "Button")
 	result.set_type_variation("DangerButton", "Button")
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var fill := NAVY if state in ["pressed", "hover_pressed"] else BLUE.lightened(0.08) if state == "hover" else BLUE
 		if state == "disabled": fill = BORDER
-		result.set_stylebox(state, "PrimaryButton", box(fill, 6, 10))
-		result.set_stylebox(state, "DangerButton", bordered(Color("fff0f1") if state != "normal" else PAPER, Color("f0d5d8"), 6, 10))
+		result.set_stylebox(state, "PrimaryButton", bordered(fill, Color("ffffff88"), 10, 10))
+		result.set_stylebox(state, "DangerButton", bordered(Color("fff0f1") if state != "normal" else PAPER, Color("f0d5d8"), 10, 10))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		result.set_color(state, "PrimaryButton", Color.WHITE)
 		result.set_color(state, "DangerButton", DANGER)
@@ -119,15 +126,19 @@ static func navigation(button: Button, height := 42, primary := true) -> void:
 	button.add_theme_font_size_override("font_size", 16 if primary else 14)
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var active: bool = state in ["pressed", "hover_pressed"]
-		var surface := box(BLUE if primary and active else PANEL if state == "hover" else Color.TRANSPARENT, 6 if primary else 0, 10)
+		var fill := Color("d9e7ff") if active else Color(1, 1, 1, 0.65) if state == "hover" else Color.TRANSPARENT
+		var surface := bordered(fill, BORDER, 18 if primary else 10, 10)
+		surface.border_color = Color(BLUE, 0.26) if active else Color(1, 1, 1, 0.70) if state == "hover" else Color.TRANSPARENT
+		surface.shadow_size = 6 if active else 0
+		surface.shadow_color = Color(0.16, 0.30, 0.55, 0.10) if active else Color.TRANSPARENT
 		if not primary and active:
 			surface.border_color = BLUE
 			surface.border_width_bottom = 2
 		button.add_theme_stylebox_override(state, surface)
-		var ink := (Color.WHITE if active else INK) if primary else (BLUE if active else MUTED)
+		var ink := (NAVY if active else INK) if primary else (BLUE if active else MUTED)
 		button.add_theme_color_override("font_" + state + "_color" if state != "normal" else "font_color", ink)
 	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
-		button.add_theme_color_override(state, (Color.WHITE if primary else BLUE) if state in ["icon_pressed_color", "icon_hover_pressed_color"] else INK)
+		button.add_theme_color_override(state, (NAVY if primary else BLUE) if state in ["icon_pressed_color", "icon_hover_pressed_color"] else INK)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.set_meta("navigation_primary", primary)
 	if primary:

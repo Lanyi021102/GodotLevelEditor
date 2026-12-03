@@ -142,6 +142,7 @@ func _draw() -> void:
 	surface.shadow_color = Color(0.10, 0.17, 0.28, 0.025 + hover_amount * 0.045 + selection_pulse * 0.08)
 	surface.shadow_size = 3 + int(hover_amount * 3 + selection_pulse * 5)
 	surface.shadow_offset = Vector2(0, 2)
+	STYLE.GLASS.paint(self, surface)
 	draw_style_box(surface, Rect2(Vector2.ZERO, size))
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

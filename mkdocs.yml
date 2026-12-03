@@ -39,6 +39,7 @@ nav:
       - 玩家 3C 预设: wiki/guides/player.md
       - 载具预设: wiki/guides/vehicles.md
       - 工作台与偏好设置: wiki/guides/workbench.md
+      - 制作助手: wiki/guides/assistant.md
       - NPC 素材与动画: wiki/guides/npc-samples.md
       - 自由对话与站桩对话: wiki/guides/dialogues.md
       - 天空与关卡环境: wiki/guides/sky.md
@@ -81,6 +82,7 @@ plugins:
             玩家 3C 预设: Player 3C presets
             载具预设: Vehicle presets
             工作台与偏好设置: Workspace preferences
+            制作助手: Authoring assistant
             NPC 素材与动画: NPC models and animation
             自由对话与站桩对话: Dialogue modes
             天空与关卡环境: Sky and environment

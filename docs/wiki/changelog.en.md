@@ -1,5 +1,13 @@
 # Changelog
 
+## Authoring assistant · 2026-12-02
+
+Use the floating chat to inspect, locate and edit task and persistent level graph nodes. The assistant connects to local Codex or a model API and previews tasks, nodes and scene instances before applying them. See the [authoring assistant guide](guides/assistant.md).
+
+## Liquid Glass interface · 2026-12-02
+
+The top navigation and the lower buttons, panels, cards, lists and node graphs now share softened glass backgrounds, edge highlights and subtle refraction. The overall layout, fonts, control positions, identity colors and editing actions stay the same. See the [actual interface and validation](../godot_level_editor_suite/liquid_glass_2026-12-02/validation.md).
+
 ## 0.4.0 (2026-12-01)
 
 - **Normal Axes** aligns the manipulator with the selected face, so sloped faces can be pushed and pulled along their normals.
